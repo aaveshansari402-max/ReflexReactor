@@ -1,1804 +1,1930 @@
 
-// ==========================================
-// REFLEX REACTOR - MAIN JAVASCRIPT
-// ==========================================
+ // ==========================================
+ // REFLEX REACTOR - MAIN JAVASCRIPT
+ // SHARED MULTIPLAYER TARGET EDITION
+ // ==========================================
 
-// GAME SETTINGS
+ // GAME SETTINGS
 
-const GAME_DURATION = 30;
-const ALLOWED_DURATIONS = [30, 60, 180, 300, 420];
-const SERVER_URL = "";
+ const GAME_DURATION = 30;
+ const ALLOWED_DURATIONS = [30, 60, 180, 300, 420];
+ const SERVER_URL = "";
 
-// ==========================================
-// SOUND EFFECT SYSTEM
-// ==========================================
+ // ==========================================
+ // SOUND EFFECT SYSTEM
+ // ==========================================
 
-let soundEnabled = true;
-let audioContext = null;
+ let soundEnabled = true;
+ let audioContext = null;
 
-function unlockSound() {
-    const AudioContextClass =
-        window.AudioContext || window.webkitAudioContext;
+ function unlockSound() {
+     const AudioContextClass =
+         window.AudioContext || window.webkitAudioContext;
 
-    if (!AudioContextClass) return;
+     if (!AudioContextClass) return;
 
-    if (!audioContext) {
-        audioContext = new AudioContextClass();
-    }
+     if (!audioContext) {
+         audioContext = new AudioContextClass();
+     }
 
-    if (audioContext.state === "suspended") {
-        audioContext.resume();
-    }
-}
+     if (audioContext.state === "suspended") {
+         audioContext.resume();
+     }
+ }
 
-function playTone(frequency, duration, type, volume) {
-    if (!soundEnabled) return;
+ function playTone(frequency, duration, type, volume) {
+     if (!soundEnabled) return;
 
-    unlockSound();
+     unlockSound();
 
-    if (!audioContext) return;
+     if (!audioContext) return;
 
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
+     const oscillator = audioContext.createOscillator();
+     const gain = audioContext.createGain();
 
-    oscillator.type = type;
-    oscillator.frequency.value = frequency;
+     oscillator.type = type;
+     oscillator.frequency.value = frequency;
 
-    gain.gain.setValueAtTime(volume, audioContext.currentTime);
+     gain.gain.setValueAtTime(volume, audioContext.currentTime);
 
-    gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        audioContext.currentTime + duration
-    );
+     gain.gain.exponentialRampToValueAtTime(
+         0.001,
+         audioContext.currentTime + duration
+     );
 
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
+     oscillator.connect(gain);
+     gain.connect(audioContext.destination);
 
-    oscillator.start();
-    oscillator.stop(audioContext.currentTime + duration);
-}
+     oscillator.start();
+     oscillator.stop(audioContext.currentTime + duration);
+ }
 
-function playBombSound() {
-    if (!soundEnabled) return;
+ function playBombSound() {
+     if (!soundEnabled) return;
 
-    unlockSound();
+     unlockSound();
 
-    if (!audioContext) return;
+     if (!audioContext) return;
 
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
+     const oscillator = audioContext.createOscillator();
+     const gain = audioContext.createGain();
 
-    oscillator.type = "sawtooth";
+     oscillator.type = "sawtooth";
 
-    oscillator.frequency.setValueAtTime(
-        190,
-        audioContext.currentTime
-    );
+     oscillator.frequency.setValueAtTime(
+         190,
+         audioContext.currentTime
+     );
 
-    oscillator.frequency.exponentialRampToValueAtTime(
-        55,
-        audioContext.currentTime + 0.35
-    );
+     oscillator.frequency.exponentialRampToValueAtTime(
+         55,
+         audioContext.currentTime + 0.35
+     );
 
-    gain.gain.setValueAtTime(
-        0.09,
-        audioContext.currentTime
-    );
+     gain.gain.setValueAtTime(
+         0.09,
+         audioContext.currentTime
+     );
 
-    gain.gain.exponentialRampToValueAtTime(
-        0.001,
-        audioContext.currentTime + 0.35
-    );
+     gain.gain.exponentialRampToValueAtTime(
+         0.001,
+         audioContext.currentTime + 0.35
+     );
 
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
+     oscillator.connect(gain);
+     gain.connect(audioContext.destination);
 
-    oscillator.start();
-    oscillator.stop(audioContext.currentTime + 0.35);
-}
+     oscillator.start();
+     oscillator.stop(audioContext.currentTime + 0.35);
+ }
 
-function playSound(name) {
+ function playSound(name) {
 
-    if (name === "target") {
-        playTone(750, 0.07, "sine", 0.035);
-    }
+     if (name === "target") {
+         playTone(750, 0.07, "sine", 0.035);
+     }
 
-    if (name === "hit") {
-        playTone(1200, 0.06, "square", 0.07);
-    }
+     if (name === "hit") {
+         playTone(1200, 0.06, "square", 0.07);
+     }
 
-    if (name === "wrong") {
-        playTone(260, 0.12, "sawtooth", 0.07);
+     if (name === "wrong") {
+         playTone(260, 0.12, "sawtooth", 0.07);
 
-        setTimeout(() => {
-            playTone(150, 0.18, "sawtooth", 0.06);
-        }, 100);
-    }
+         setTimeout(() => {
+             playTone(150, 0.18, "sawtooth", 0.06);
+         }, 100);
+     }
 
-    if (name === "bomb") {
-        playBombSound();
-    }
+     if (name === "bomb") {
+         playBombSound();
+     }
 
-    if (name === "victory") {
-        playTone(600, 0.15, "triangle", 0.08);
+     if (name === "victory") {
+         playTone(600, 0.15, "triangle", 0.08);
 
-        setTimeout(() => {
-            playTone(800, 0.15, "triangle", 0.08);
-        }, 160);
+         setTimeout(() => {
+             playTone(800, 0.15, "triangle", 0.08);
+         }, 160);
 
-        setTimeout(() => {
-            playTone(1100, 0.3, "triangle", 0.08);
-        }, 320);
-    }
-}
+         setTimeout(() => {
+             playTone(1100, 0.3, "triangle", 0.08);
+         }, 320);
+     }
+ }
 
-document.addEventListener(
-    "pointerdown",
-    unlockSound,
-    { once: true }
-);
+ document.addEventListener(
+     "pointerdown",
+     unlockSound,
+     { once: true }
+ );
 
 
-// ==========================================
-// DIFFICULTY SETTINGS
-// ==========================================
+ // ==========================================
+ // DIFFICULTY SETTINGS
+ // ==========================================
 
-const DIFFICULTIES = {
+ const DIFFICULTIES = {
 
-    easy: {
-        name: "EASY",
-        targetSize: 76,
-        visibleTime: 2200,
-        minDelay: 700,
-        maxDelay: 1100
-    },
+     easy: {
+         name: "EASY",
+         targetSize: 76,
+         visibleTime: 2200,
+         minDelay: 700,
+         maxDelay: 1100
+     },
 
-    hard: {
-        name: "HARD",
-        targetSize: 56,
-        visibleTime: 1400,
-        minDelay: 400,
-        maxDelay: 800
-    },
+     hard: {
+         name: "HARD",
+         targetSize: 56,
+         visibleTime: 1400,
+         minDelay: 400,
+         maxDelay: 800
+     },
 
-    difficult: {
-        name: "DIFFICULT",
-        targetSize: 52,
-        visibleTime: 1100,
-        minDelay: 350,
-        maxDelay: 550
-    }
-};
+     difficult: {
+         name: "DIFFICULT",
+         targetSize: 52,
+         visibleTime: 1100,
+         minDelay: 350,
+         maxDelay: 550
+     }
+ };
 
-let selectedDifficulty = "hard";
-let matchDuration = GAME_DURATION;
+ let selectedDifficulty = "hard";
+ let matchDuration = GAME_DURATION;
 
-function getElement(id) {
-    return document.getElementById(id);
-}
+ function getElement(id) {
+     return document.getElementById(id);
+ }
 
-function getDifficulty() {
+ function getDifficulty() {
 
-    const selector = getElement("difficultySelect");
+     const selector = getElement("difficultySelect");
 
-    if (selector && DIFFICULTIES[selector.value]) {
-        selectedDifficulty = selector.value;
-    }
+     if (selector && DIFFICULTIES[selector.value]) {
+         selectedDifficulty = selector.value;
+     }
 
-    return DIFFICULTIES[selectedDifficulty];
-}
+     return DIFFICULTIES[selectedDifficulty];
+ }
 
-function getSelectedDuration() {
+ function getSelectedDuration() {
 
-    const selector = getElement("durationSelect");
+     const selector = getElement("durationSelect");
 
-    if (!selector) return GAME_DURATION;
+     if (!selector) return GAME_DURATION;
 
-    const duration = Number(selector.value);
+     const duration = Number(selector.value);
 
-    return ALLOWED_DURATIONS.includes(duration)
-        ? duration
-        : GAME_DURATION;
-}
+     return ALLOWED_DURATIONS.includes(duration)
+         ? duration
+         : GAME_DURATION;
+ }
 
-function updateDifficultyLabels() {
+ function updateDifficultyLabels() {
 
-    const difficulty = getDifficulty();
+     const difficulty = getDifficulty();
 
-    [
-        "multiplayerDifficulty",
-        "waitingDifficulty",
-        "gameDifficulty",
-        "resultDifficulty"
-    ].forEach(id => {
+     [
+         "multiplayerDifficulty",
+         "waitingDifficulty",
+         "gameDifficulty",
+         "resultDifficulty"
+     ].forEach(id => {
 
-        const element = getElement(id);
+         const element = getElement(id);
 
-        if (element) {
-            element.textContent = difficulty.name;
-        }
+         if (element) {
+             element.textContent = difficulty.name;
+         }
 
-    });
+     });
 
-}
+ }
 
 
-// ==========================================
-// GAME STATE
-// ==========================================
+ // ==========================================
+ // GAME STATE
+ // ==========================================
 
-let gameMode = "single";
+ let gameMode = "single";
 
-let score = 0;
-let hits = 0;
-let wrongClicks = 0;
+ let score = 0;
+ let hits = 0;
+ let wrongClicks = 0;
 
-let reactionTimes = [];
+ let reactionTimes = [];
 
-let timeLeft = GAME_DURATION;
+ let timeLeft = GAME_DURATION;
 
-let gameInterval = null;
-let targetTimeout = null;
-let countdownInterval = null;
+ let gameInterval = null;
+ let targetTimeout = null;
+ let countdownInterval = null;
 
-let targetShownAt = 0;
-let targetNumber = 0;
+ let targetShownAt = 0;
+ let targetNumber = 0;
 
-let gameRunning = false;
-let isBombTarget = false;
+ let gameRunning = false;
+ let isBombTarget = false;
 
-// MULTIPLAYER STATE
+ // MULTIPLAYER STATE
 
-let socket = null;
+ let socket = null;
 
-let currentRoomCode = "";
-let playerId = null;
-let playerName = "";
+ let currentRoomCode = "";
+ let playerId = null;
+ let playerName = "";
 
-let isReady = false;
-let rematchRequested = false;
+ let isReady = false;
+ let rematchRequested = false;
 
-let multiplayerPlayers = [];
-let multiplayerResults = [];
+ let multiplayerPlayers = [];
+ let multiplayerResults = [];
 
-let currentRoundId = null;
+ let currentRoundId = null;
 
+ // SHARED TARGET STATE
 
-// ==========================================
-// SCREEN MANAGEMENT
-// ==========================================
+ let multiplayerTargetPending = false;
+ let multiplayerTargetVisible = false;
 
-function showScreen(screenId) {
 
-    const screens = [
-        "homeScreen",
-        "multiplayerScreen",
-        "waitingScreen",
-        "gameScreen",
-        "resultsScreen"
-    ];
+ // ==========================================
+ // SCREEN MANAGEMENT
+ // ==========================================
 
-    screens.forEach(id => {
+ function showScreen(screenId) {
 
-        const element = getElement(id);
+     const screens = [
+         "homeScreen",
+         "multiplayerScreen",
+         "waitingScreen",
+         "gameScreen",
+         "resultsScreen"
+     ];
 
-        if (element) {
-            element.style.display =
-                id === screenId ? "block" : "none";
-        }
+     screens.forEach(id => {
 
-    });
+         const element = getElement(id);
 
-}
+         if (element) {
+             element.style.display =
+                 id === screenId ? "block" : "none";
+         }
 
-function stopTimers() {
+     });
 
-    clearInterval(gameInterval);
-    clearTimeout(targetTimeout);
-    clearInterval(countdownInterval);
+ }
 
-    gameInterval = null;
-    targetTimeout = null;
-    countdownInterval = null;
+ function stopTimers() {
 
-}
+     clearInterval(gameInterval);
+     clearTimeout(targetTimeout);
+     clearInterval(countdownInterval);
 
-function resetGame(duration = matchDuration) {
+     gameInterval = null;
+     targetTimeout = null;
+     countdownInterval = null;
 
-    stopTimers();
+ }
 
-    score = 0;
-    hits = 0;
-    wrongClicks = 0;
+ function resetGame(duration = matchDuration) {
 
-    reactionTimes = [];
+     stopTimers();
 
-    matchDuration = duration;
-    timeLeft = duration;
+     score = 0;
+     hits = 0;
+     wrongClicks = 0;
 
-    targetNumber = 0;
-    gameRunning = false;
-    isBombTarget = false;
+     reactionTimes = [];
 
-    updateGameDisplay();
-    hideTarget();
+     matchDuration = duration;
+     timeLeft = duration;
 
-}
+     targetNumber = 0;
+     gameRunning = false;
+     isBombTarget = false;
 
-function updateGameDisplay() {
+     multiplayerTargetPending = false;
+     multiplayerTargetVisible = false;
 
-    if (getElement("score")) {
-        getElement("score").textContent = score;
-    }
+     updateGameDisplay();
+     hideTarget();
 
-    if (getElement("hits")) {
-        getElement("hits").textContent = hits;
-    }
+ }
 
-    if (getElement("timer")) {
-        getElement("timer").textContent = timeLeft;
-    }
+ function updateGameDisplay() {
 
-}
+     if (getElement("score")) {
+         getElement("score").textContent = score;
+     }
 
-function hideTarget() {
+     if (getElement("hits")) {
+         getElement("hits").textContent = hits;
+     }
 
-    const target = getElement("target");
+     if (getElement("timer")) {
+         getElement("timer").textContent = timeLeft;
+     }
 
-    if (target) {
-        target.style.display = "none";
-        target.hidden = true;
-        target.classList.remove("bomb-target");
-    }
+ }
 
-}
+ function hideTarget() {
 
+     const target = getElement("target");
 
-// ==========================================
-// DIFFICULTY CHANGE
-// ==========================================
+     if (target) {
+         target.style.display = "none";
+         target.hidden = true;
+         target.classList.remove("bomb-target");
+     }
 
-if (getElement("difficultySelect")) {
+     multiplayerTargetVisible = false;
 
-    getElement("difficultySelect").addEventListener(
-        "change",
-        () => {
+ }
 
-            selectedDifficulty =
-                getElement("difficultySelect").value;
 
-            updateDifficultyLabels();
+ // ==========================================
+ // DIFFICULTY CHANGE
+ // ==========================================
 
-        }
-    );
+ if (getElement("difficultySelect")) {
 
-}
+     getElement("difficultySelect").addEventListener(
+         "change",
+         () => {
 
+             selectedDifficulty =
+                 getElement("difficultySelect").value;
 
-// ==========================================
-// TARGET SYSTEM
-// ==========================================
+             updateDifficultyLabels();
 
-function showTarget() {
+         }
+     );
 
-    if (!gameRunning) return;
+ }
 
-    const target = getElement("target");
-    const arena = getElement("gameArena");
 
-    if (!target || !arena) return;
+ // ==========================================
+ // SINGLE PLAYER TARGET SYSTEM
+ // ==========================================
 
-    const difficulty = getDifficulty();
+ function showTarget() {
 
-    // 20% CHANCE OF BOMB
+     if (!gameRunning) return;
 
-    isBombTarget = Math.random() < 0.20;
+     // Multiplayer targets come from the server.
+     if (gameMode === "multi") return;
 
-    target.classList.toggle(
-        "bomb-target",
-        isBombTarget
-    );
+     const target = getElement("target");
+     const arena = getElement("gameArena");
 
-    target.textContent = "+";
+     if (!target || !arena) return;
 
-    target.style.width =
-        difficulty.targetSize + "px";
+     const difficulty = getDifficulty();
 
-    target.style.height =
-        difficulty.targetSize + "px";
+     isBombTarget = Math.random() < 0.20;
 
-    target.hidden = false;
-    target.style.display = "flex";
+     target.classList.toggle(
+         "bomb-target",
+         isBombTarget
+     );
 
-    // TARGET APPEAR SOUND
+     target.textContent = "+";
 
-    playSound("target");
+     target.style.width =
+         difficulty.targetSize + "px";
 
-    // RANDOM TARGET POSITION
+     target.style.height =
+         difficulty.targetSize + "px";
 
-    const maxX = Math.max(
-        0,
-        arena.clientWidth - target.offsetWidth
-    );
+     target.hidden = false;
+     target.style.display = "flex";
 
-    const maxY = Math.max(
-        0,
-        arena.clientHeight - target.offsetHeight
-    );
+     playSound("target");
 
-    target.style.left =
-        Math.random() * maxX + "px";
+     const maxX = Math.max(
+         0,
+         arena.clientWidth - target.offsetWidth
+     );
 
-    target.style.top =
-        Math.random() * maxY + "px";
+     const maxY = Math.max(
+         0,
+         arena.clientHeight - target.offsetHeight
+     );
 
-    targetShownAt = performance.now();
+     target.style.left =
+         Math.random() * maxX + "px";
 
-    targetNumber++;
+     target.style.top =
+         Math.random() * maxY + "px";
 
-    clearTimeout(targetTimeout);
+     targetShownAt = performance.now();
 
-    targetTimeout = setTimeout(() => {
+     targetNumber++;
 
-        if (gameRunning) {
+     clearTimeout(targetTimeout);
 
-            hideTarget();
-            scheduleNextTarget();
+     targetTimeout = setTimeout(() => {
 
-        }
+         if (gameRunning) {
 
-    }, difficulty.visibleTime);
+             hideTarget();
+             scheduleNextTarget();
 
-}
+         }
 
-function scheduleNextTarget() {
+     }, difficulty.visibleTime);
 
-    if (!gameRunning) return;
+ }
 
-    const difficulty = getDifficulty();
+ function scheduleNextTarget() {
 
-    const delay =
-        difficulty.minDelay +
-        Math.random() *
-        (difficulty.maxDelay - difficulty.minDelay);
+     if (!gameRunning) return;
 
-    targetTimeout = setTimeout(() => {
+     // The multiplayer server schedules shared targets.
+     if (gameMode === "multi") return;
 
-        showTarget();
+     const difficulty = getDifficulty();
 
-    }, delay);
+     const delay =
+         difficulty.minDelay +
+         Math.random() *
+         (difficulty.maxDelay - difficulty.minDelay);
 
-}
+     targetTimeout = setTimeout(() => {
 
+         showTarget();
 
-// ==========================================
-// HOME SCREEN
-// ==========================================
+     }, delay);
 
-function closeMultiplayerConnection() {
+ }
 
-    if (socket) {
 
-        socket.onclose = null;
+ // ==========================================
+ // MULTIPLAYER SHARED TARGET DISPLAY
+ // ==========================================
 
-        if (
-            socket.readyState === WebSocket.OPEN ||
-            socket.readyState === WebSocket.CONNECTING
-        ) {
-            socket.close();
-        }
+ function displaySharedTarget(data) {
 
-        socket = null;
+     if (!gameRunning || gameMode !== "multi") return;
 
-    }
+     if (data.round_id !== currentRoundId) return;
 
-    currentRoomCode = "";
-    playerId = null;
+     const target = getElement("target");
+     const arena = getElement("gameArena");
 
-    isReady = false;
-    rematchRequested = false;
+     if (!target || !arena) return;
 
-    currentRoundId = null;
+     // Prevent duplicate target messages.
+     if (data.target_id <= targetNumber) return;
 
-    multiplayerPlayers = [];
-    multiplayerResults = [];
+     clearTimeout(targetTimeout);
 
-}
+     targetNumber = data.target_id;
 
-function goHome() {
+     isBombTarget = Boolean(data.is_bomb);
 
-    stopTimers();
+     multiplayerTargetPending = false;
 
-    gameRunning = false;
+     target.classList.toggle(
+         "bomb-target",
+         isBombTarget
+     );
 
-    hideTarget();
+     target.textContent = "+";
 
-    closeMultiplayerConnection();
+     const difficulty = getDifficulty();
 
-    resetGame(getSelectedDuration());
+     target.style.width =
+         difficulty.targetSize + "px";
 
-    gameMode = "single";
+     target.style.height =
+         difficulty.targetSize + "px";
 
-    showScreen("homeScreen");
+     target.hidden = false;
+     target.style.display = "flex";
 
-}
+     // Use the same normalized position sent by the server.
+     // Each device scales it to its own arena dimensions.
 
-function showMultiplayer() {
+     const maxX = Math.max(
+         0,
+         arena.clientWidth - target.offsetWidth
+     );
 
-    updateDifficultyLabels();
+     const maxY = Math.max(
+         0,
+         arena.clientHeight - target.offsetHeight
+     );
 
-    showScreen("multiplayerScreen");
+     const normalizedX = Math.max(
+         0,
+         Math.min(1, Number(data.x) || 0)
+     );
 
-    if (getElement("roomMessage")) {
-        getElement("roomMessage").textContent = "";
-    }
+     const normalizedY = Math.max(
+         0,
+         Math.min(1, Number(data.y) || 0)
+     );
 
-}
+     target.style.left =
+         normalizedX * maxX + "px";
 
+     target.style.top =
+         normalizedY * maxY + "px";
 
-// ==========================================
-// SINGLE PLAYER
-// ==========================================
+     targetShownAt = performance.now();
 
-function startSinglePlayer() {
+     multiplayerTargetVisible = true;
 
-    unlockSound();
+     playSound("target");
 
-    closeMultiplayerConnection();
+ }
 
-    gameMode = "single";
 
-    updateDifficultyLabels();
+ function resolveSharedTarget(data) {
 
-    const duration = getSelectedDuration();
+     if (data.round_id !== currentRoundId) return;
 
-    resetGame(duration);
+     if (data.target_id !== targetNumber) return;
 
-    showScreen("gameScreen");
+     multiplayerTargetPending = false;
 
-    if (getElement("gameMessage")) {
-        getElement("gameMessage").textContent = "Get ready!";
-    }
+     hideTarget();
 
-    startCountdown(beginGame);
+ }
 
-}
 
-function startCountdown(callback) {
+ // ==========================================
+ // HOME SCREEN
+ // ==========================================
 
-    let count = 3;
+ function closeMultiplayerConnection() {
 
-    if (getElement("gameMessage")) {
-        getElement("gameMessage").textContent = count;
-    }
+     if (socket) {
 
-    countdownInterval = setInterval(() => {
+         socket.onclose = null;
 
-        count--;
+         if (
+             socket.readyState === WebSocket.OPEN ||
+             socket.readyState === WebSocket.CONNECTING
+         ) {
+             socket.close();
+         }
 
-        if (count > 0) {
+         socket = null;
 
-            if (getElement("gameMessage")) {
-                getElement("gameMessage").textContent = count;
-            }
+     }
 
-        } else {
+     currentRoomCode = "";
+     playerId = null;
 
-            clearInterval(countdownInterval);
-            countdownInterval = null;
+     isReady = false;
+     rematchRequested = false;
 
-            if (getElement("gameMessage")) {
-                getElement("gameMessage").textContent = "GO!";
-            }
+     currentRoundId = null;
 
-            callback();
+     multiplayerTargetPending = false;
+     multiplayerTargetVisible = false;
 
-        }
+     multiplayerPlayers = [];
+     multiplayerResults = [];
 
-    }, 1000);
+ }
 
-}
+ function goHome() {
 
-function beginGame() {
+     stopTimers();
 
-    gameRunning = true;
+     gameRunning = false;
 
-    showTarget();
+     hideTarget();
 
-    gameInterval = setInterval(() => {
+     closeMultiplayerConnection();
 
-        timeLeft--;
+     resetGame(getSelectedDuration());
 
-        updateGameDisplay();
+     gameMode = "single";
 
-        if (timeLeft <= 0) {
-            finishSinglePlayer();
-        }
+     showScreen("homeScreen");
 
-    }, 1000);
+ }
 
-}
+ function showMultiplayer() {
 
-function singlePlayerHitTarget() {
+     updateDifficultyLabels();
 
-    if (!gameRunning) return;
+     showScreen("multiplayerScreen");
 
-    const reaction = Math.round(
-        performance.now() - targetShownAt
-    );
+     if (getElement("roomMessage")) {
+         getElement("roomMessage").textContent = "";
+     }
 
-    score += 10;
+ }
 
-    if (reaction < 250) {
-        score += 5;
-    }
 
-    hits++;
+ // ==========================================
+ // SINGLE PLAYER
+ // ==========================================
 
-    reactionTimes.push(reaction);
+ function startSinglePlayer() {
 
-    updateGameDisplay();
+     unlockSound();
 
-    hideTarget();
+     closeMultiplayerConnection();
 
-    clearTimeout(targetTimeout);
+     gameMode = "single";
 
-    scheduleNextTarget();
+     updateDifficultyLabels();
 
-}
+     const duration = getSelectedDuration();
 
-function singlePlayerHitBomb() {
+     resetGame(duration);
 
-    if (!gameRunning) return;
+     showScreen("gameScreen");
 
-    score = Math.max(0, score - 10);
+     if (getElement("gameMessage")) {
+         getElement("gameMessage").textContent = "Get ready!";
+     }
 
-    updateGameDisplay();
+     startCountdown(beginGame);
 
-    hideTarget();
+ }
 
-    clearTimeout(targetTimeout);
+ function startCountdown(callback) {
 
-    scheduleNextTarget();
+     let count = 3;
 
-}
+     if (getElement("gameMessage")) {
+         getElement("gameMessage").textContent = count;
+     }
 
-function finishSinglePlayer() {
+     countdownInterval = setInterval(() => {
 
-    gameRunning = false;
+         count--;
 
-    stopTimers();
+         if (count > 0) {
 
-    hideTarget();
+             if (getElement("gameMessage")) {
+                 getElement("gameMessage").textContent = count;
+             }
 
-    showResults({
+         } else {
 
-        score,
-        hits,
-        wrongClicks,
+             clearInterval(countdownInterval);
+             countdownInterval = null;
 
-        averageReaction:
-            calculateAverage(reactionTimes),
+             if (getElement("gameMessage")) {
+                 getElement("gameMessage").textContent = "GO!";
+             }
 
-        fastestReaction: reactionTimes.length
-            ? Math.min(...reactionTimes)
-            : 0
+             callback();
 
-    }, "YOUR RESULTS");
+         }
 
-}
+     }, 1000);
 
+ }
 
-// ==========================================
-// MULTIPLAYER CONNECTION
-// ==========================================
+ function beginGame() {
 
-function getWebSocketURL(roomCode) {
+     gameRunning = true;
 
-    const protocol =
-        location.protocol === "https:" ? "wss" : "ws";
+     showTarget();
 
-    const host = SERVER_URL || location.host;
+     gameInterval = setInterval(() => {
 
-    return `${protocol}://${host}/ws/${roomCode}`;
+         timeLeft--;
 
-}
+         updateGameDisplay();
 
-function connectToRoom(code, action) {
+         if (timeLeft <= 0) {
+             finishSinglePlayer();
+         }
 
-    const enteredName = prompt("Enter your player name:");
+     }, 1000);
 
-    if (!enteredName || !enteredName.trim()) {
-        return;
-    }
+ }
 
-    playerName = enteredName.trim().slice(0, 20);
+ function singlePlayerHitTarget() {
 
-    currentRoomCode = code.toUpperCase();
+     if (!gameRunning) return;
 
-    const wsURL = getWebSocketURL(currentRoomCode);
+     const reaction = Math.round(
+         performance.now() - targetShownAt
+     );
 
-    try {
+     score += 10;
 
-        socket = new WebSocket(wsURL);
+     if (reaction < 250) {
+         score += 5;
+     }
 
-    } catch (error) {
+     hits++;
 
-        alert("Could not connect to the multiplayer server.");
-        return;
+     reactionTimes.push(reaction);
 
-    }
+     updateGameDisplay();
 
-    socket.onopen = () => {
+     hideTarget();
 
-        const message = {
+     clearTimeout(targetTimeout);
 
-            action,
-            name: playerName,
-            difficulty: selectedDifficulty
+     scheduleNextTarget();
 
-        };
+ }
 
-        if (action === "create") {
-            message.duration = getSelectedDuration();
-        }
+ function singlePlayerHitBomb() {
 
-        socket.send(JSON.stringify(message));
+     if (!gameRunning) return;
 
-    };
+     score = Math.max(0, score - 10);
 
-    socket.onmessage = event => {
+     updateGameDisplay();
 
-        try {
+     hideTarget();
 
-            const data = JSON.parse(event.data);
+     clearTimeout(targetTimeout);
 
-            handleServerMessage(data);
+     scheduleNextTarget();
 
-        } catch (error) {
+ }
 
-            console.error(
-                "Invalid server message:",
-                error
-            );
+ function finishSinglePlayer() {
 
-        }
+     gameRunning = false;
 
-    };
+     stopTimers();
 
-    socket.onerror = () => {
+     hideTarget();
 
-        alert(
-            "Could not connect to the multiplayer server. Check that the server is running."
-        );
+     showResults({
 
-    };
+         score,
+         hits,
+         wrongClicks,
 
-    socket.onclose = () => {
+         averageReaction:
+             calculateAverage(reactionTimes),
 
-        if (gameMode === "multi" && gameRunning) {
+         fastestReaction: reactionTimes.length
+             ? Math.min(...reactionTimes)
+             : 0
 
-            gameRunning = false;
+     }, "YOUR RESULTS");
 
-            stopTimers();
-            hideTarget();
+ }
 
-            if (getElement("gameMessage")) {
 
-                getElement("gameMessage").textContent =
-                    "Connection lost.";
+ // ==========================================
+ // MULTIPLAYER CONNECTION
+ // ==========================================
 
-            }
+ function getWebSocketURL(roomCode) {
 
-        }
+     const protocol =
+         location.protocol === "https:" ? "wss" : "ws";
 
-    };
+     const host = SERVER_URL || location.host;
 
-}
+     return `${protocol}://${host}/ws/${roomCode}`;
 
+ }
 
-// ==========================================
-// CREATE AND JOIN ROOMS
-// ==========================================
+ function connectToRoom(code, action) {
 
-function generateRoomCode() {
+     const enteredName = prompt("Enter your player name:");
 
-    const characters =
-        "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+     if (!enteredName || !enteredName.trim()) {
+         return;
+     }
 
-    let code = "";
+     playerName = enteredName.trim().slice(0, 20);
 
-    for (let i = 0; i < 6; i++) {
+     currentRoomCode = code.toUpperCase();
 
-        code += characters[
-            Math.floor(Math.random() * characters.length)
-        ];
+     const wsURL = getWebSocketURL(currentRoomCode);
 
-    }
+     try {
 
-    return code;
+         socket = new WebSocket(wsURL);
 
-}
+     } catch (error) {
 
-function createRoom() {
+         alert("Could not connect to the multiplayer server.");
+         return;
 
-    unlockSound();
+     }
 
-    gameMode = "multi";
+     socket.onopen = () => {
 
-    const duration = getSelectedDuration();
+         const message = {
 
-    resetGame(duration);
+             action,
+             name: playerName,
+             difficulty: selectedDifficulty
 
-    updateDifficultyLabels();
+         };
 
-    multiplayerPlayers = [];
-    multiplayerResults = [];
+         if (action === "create") {
+             message.duration = getSelectedDuration();
+         }
 
-    connectToRoom(
-        generateRoomCode(),
-        "create"
-    );
+         socket.send(JSON.stringify(message));
 
-}
+     };
 
-function joinRoom() {
+     socket.onmessage = event => {
 
-    unlockSound();
+         try {
 
-    const input = getElement("roomCodeInput");
+             const data = JSON.parse(event.data);
 
-    if (!input) return;
+             handleServerMessage(data);
 
-    const code = input.value.trim().toUpperCase();
+         } catch (error) {
 
-    if (code.length !== 6) {
+             console.error(
+                 "Invalid server message:",
+                 error
+             );
 
-        if (getElement("roomMessage")) {
+         }
 
-            getElement("roomMessage").textContent =
-                "Enter a valid 6-character room code.";
+     };
 
-        }
+     socket.onerror = () => {
 
-        return;
+         alert(
+             "Could not connect to the multiplayer server. Check that the server is running."
+         );
 
-    }
+     };
 
-    gameMode = "multi";
+     socket.onclose = () => {
 
-    resetGame(getSelectedDuration());
+         if (gameMode === "multi" && gameRunning) {
 
-    updateDifficultyLabels();
+             gameRunning = false;
 
-    multiplayerPlayers = [];
-    multiplayerResults = [];
+             stopTimers();
+             hideTarget();
 
-    connectToRoom(code, "join");
+             if (getElement("gameMessage")) {
 
-}
+                 getElement("gameMessage").textContent =
+                     "Connection lost.";
 
+             }
 
-// ==========================================
-// SYNCHRONIZE ROOM SETTINGS
-// ==========================================
+         }
 
-function applyRoomSettings(data) {
+     };
 
-    if (
-        data.difficulty &&
-        DIFFICULTIES[data.difficulty]
-    ) {
+ }
 
-        selectedDifficulty = data.difficulty;
 
-        const selector = getElement("difficultySelect");
+ // ==========================================
+ // CREATE AND JOIN ROOMS
+ // ==========================================
 
-        if (selector) {
-            selector.value = selectedDifficulty;
-        }
+ function generateRoomCode() {
 
-    }
+     const characters =
+         "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    if (
-        data.duration &&
-        ALLOWED_DURATIONS.includes(Number(data.duration))
-    ) {
+     let code = "";
 
-        matchDuration = Number(data.duration);
+     for (let i = 0; i < 6; i++) {
 
-        const selector = getElement("durationSelect");
+         code += characters[
+             Math.floor(Math.random() * characters.length)
+         ];
 
-        if (selector) {
-            selector.value = String(matchDuration);
-        }
+     }
 
-    }
+     return code;
 
-    updateDifficultyLabels();
+ }
 
-}
+ function createRoom() {
 
+     unlockSound();
 
-// ==========================================
-// SERVER MESSAGE HANDLER
-// ==========================================
+     gameMode = "multi";
 
-function handleServerMessage(data) {
+     const duration = getSelectedDuration();
 
-    switch (data.type) {
+     resetGame(duration);
 
-        // ROOM CREATED OR JOINED
+     updateDifficultyLabels();
 
-        case "created":
-        case "joined":
+     multiplayerPlayers = [];
+     multiplayerResults = [];
 
-            playerId = data.player_id;
+     connectToRoom(
+         generateRoomCode(),
+         "create"
+     );
 
-            currentRoomCode = data.room_code;
+ }
 
-            applyRoomSettings(data);
+ function joinRoom() {
 
-            if (getElement("roomCodeDisplay")) {
+     unlockSound();
 
-                getElement("roomCodeDisplay").textContent =
-                    currentRoomCode;
+     const input = getElement("roomCodeInput");
 
-            }
+     if (!input) return;
 
-            isReady = false;
-            rematchRequested = false;
+     const code = input.value.trim().toUpperCase();
 
-            if (getElement("readyBtn")) {
-                getElement("readyBtn").textContent = "I'M READY";
-            }
+     if (code.length !== 6) {
 
-            showScreen("waitingScreen");
+         if (getElement("roomMessage")) {
 
-            break;
+             getElement("roomMessage").textContent =
+                 "Enter a valid 6-character room code.";
 
+         }
 
-        // SERVER ERROR
+         return;
 
-        case "error":
+     }
 
-            rematchRequested = false;
+     gameMode = "multi";
 
-            alert(
-                data.message || "Something went wrong."
-            );
+     resetGame(getSelectedDuration());
 
-            if (socket) {
-                socket.close();
-                socket = null;
-            }
+     updateDifficultyLabels();
 
-            break;
+     multiplayerPlayers = [];
+     multiplayerResults = [];
 
+     connectToRoom(code, "join");
 
-        // ROOM UPDATE
+ }
 
-        case "room_update":
 
-            applyRoomSettings(data);
+ // ==========================================
+ // SYNCHRONIZE ROOM SETTINGS
+ // ==========================================
 
-            multiplayerPlayers = data.players || [];
+ function applyRoomSettings(data) {
 
-            updatePlayersList(multiplayerPlayers);
+     if (
+         data.difficulty &&
+         DIFFICULTIES[data.difficulty]
+     ) {
 
-            // ALL PLAYERS HAVE AGREED TO REMATCH
+         selectedDifficulty = data.difficulty;
 
-            if (
-                data.status === "waiting" &&
-                rematchRequested
-            ) {
+         const selector = getElement("difficultySelect");
 
-                rematchRequested = false;
+         if (selector) {
+             selector.value = selectedDifficulty;
+         }
 
-                isReady = false;
+     }
 
-                resetGame(data.duration || matchDuration);
+     if (
+         data.duration &&
+         ALLOWED_DURATIONS.includes(Number(data.duration))
+     ) {
 
-                if (getElement("readyBtn")) {
-                    getElement("readyBtn").textContent = "I'M READY";
-                }
+         matchDuration = Number(data.duration);
 
-                const leaderboard =
-                    getElement("multiplayerResults");
+         const selector = getElement("durationSelect");
 
-                if (leaderboard) {
-                    leaderboard.remove();
-                }
+         if (selector) {
+             selector.value = String(matchDuration);
+         }
 
-                showScreen("waitingScreen");
+     }
 
-                if (getElement("waitingMessage")) {
+     updateDifficultyLabels();
 
-                    getElement("waitingMessage").textContent =
-                        "Everyone is back in the waiting room.";
+ }
 
-                }
 
-            }
+ // ==========================================
+ // SERVER MESSAGE HANDLER
+ // ==========================================
 
-            break;
+ function handleServerMessage(data) {
 
+     switch (data.type) {
 
-        // REMATCH STATUS
+         // ROOM CREATED OR JOINED
 
-        case "rematch_update":
+         case "created":
+         case "joined":
 
-            if (getElement("resultTitle")) {
+             playerId = data.player_id;
 
-                getElement("resultTitle").textContent =
-                    `Players ready for rematch: ${data.ready}/${data.total}. Waiting for everyone...`;
+             currentRoomCode = data.room_code;
 
-            }
+             applyRoomSettings(data);
 
-            break;
+             if (getElement("roomCodeDisplay")) {
 
+                 getElement("roomCodeDisplay").textContent =
+                     currentRoomCode;
 
-        // COUNTDOWN
+             }
 
-        case "countdown":
+             isReady = false;
+             rematchRequested = false;
 
-            rematchRequested = false;
+             if (getElement("readyBtn")) {
+                 getElement("readyBtn").textContent = "I'M READY";
+             }
 
-            currentRoundId = data.round_id;
+             showScreen("waitingScreen");
 
-            applyRoomSettings(data);
+             break;
 
-            showScreen("gameScreen");
 
-            if (getElement("gameMessage")) {
+         // SERVER ERROR
 
-                getElement("gameMessage").textContent =
-                    "Match starting soon!";
+         case "error":
 
-            }
+             rematchRequested = false;
 
-            break;
+             alert(
+                 data.message || "Something went wrong."
+             );
 
+             if (socket) {
+                 socket.close();
+                 socket = null;
+             }
 
-        // GAME START
+             break;
 
-        case "game_start":
 
-            currentRoundId = data.round_id;
+         // ROOM UPDATE
 
-            startMultiplayerGame(
-                data.duration || GAME_DURATION
-            );
+         case "room_update":
 
-            break;
+             applyRoomSettings(data);
 
+             multiplayerPlayers = data.players || [];
 
-        // SCORE UPDATE
+             updatePlayersList(multiplayerPlayers);
 
-        case "score_update":
+             if (
+                 data.status === "waiting" &&
+                 rematchRequested
+             ) {
 
-            multiplayerPlayers = data.players || [];
+                 rematchRequested = false;
 
-            updateMultiplayerScoreboard();
+                 isReady = false;
 
-            break;
+                 resetGame(data.duration || matchDuration);
 
+                 if (getElement("readyBtn")) {
+                     getElement("readyBtn").textContent = "I'M READY";
+                 }
 
-        // FINAL RESULTS
+                 const leaderboard =
+                     getElement("multiplayerResults");
 
-        case "results":
+                 if (leaderboard) {
+                     leaderboard.remove();
+                 }
 
-            gameRunning = false;
+                 showScreen("waitingScreen");
 
-            stopTimers();
+                 if (getElement("waitingMessage")) {
 
-            hideTarget();
+                     getElement("waitingMessage").textContent =
+                         "Everyone is back in the waiting room.";
 
-            multiplayerResults = data.results || [];
+                 }
 
-            displayMultiplayerResults(
-                multiplayerResults
-            );
+             }
 
-            break;
+             break;
 
-    }
 
-}
+         // REMATCH STATUS
 
+         case "rematch_update":
 
-// ==========================================
-// ROOM PLAYERS
-// ==========================================
+             if (getElement("resultTitle")) {
 
-function updatePlayersList(players) {
+                 getElement("resultTitle").textContent =
+                     `Players ready for rematch: ${data.ready}/${data.total}. Waiting for everyone...`;
 
-    const list = getElement("playersList");
+             }
 
-    if (!list) return;
+             break;
 
-    list.innerHTML = "";
 
-    players.forEach(player => {
+         // COUNTDOWN
 
-        const item = document.createElement("div");
+         case "countdown":
 
-        item.textContent =
-            `${player.name} - ${
-                player.ready ? "Ready" : "Waiting..."
-            }`;
+             rematchRequested = false;
 
-        list.appendChild(item);
+             currentRoundId = data.round_id;
 
-    });
+             multiplayerTargetPending = false;
+             multiplayerTargetVisible = false;
 
-    if (getElement("waitingMessage")) {
+             applyRoomSettings(data);
 
-        getElement("waitingMessage").textContent =
-            `${players.length} player(s) in the room.`;
+             showScreen("gameScreen");
 
-    }
+             if (getElement("gameMessage")) {
 
-}
+                 getElement("gameMessage").textContent =
+                     "Match starting soon!";
 
+             }
 
-// ==========================================
-// READY BUTTON
-// ==========================================
+             break;
 
-function toggleReady() {
 
-    if (
-        !socket ||
-        socket.readyState !== WebSocket.OPEN
-    ) {
-        return;
-    }
+         // GAME START
 
-    isReady = !isReady;
+         case "game_start":
 
-    socket.send(JSON.stringify({
+             currentRoundId = data.round_id;
 
-        action: "ready",
-        ready: isReady
+             startMultiplayerGame(
+                 data.duration || GAME_DURATION
+             );
 
-    }));
+             break;
 
-    const button = getElement("readyBtn");
 
-    if (button) {
+         // SERVER GENERATED SHARED TARGET
 
-        button.textContent = isReady
-            ? "NOT READY"
-            : "I'M READY";
+         case "target_spawn":
 
-    }
+             displaySharedTarget(data);
 
-}
+             break;
 
 
-// ==========================================
-// MULTIPLAYER GAME
-// ==========================================
+         // SERVER RESOLVED SHARED TARGET
 
-function startMultiplayerGame(duration) {
+         case "target_resolved":
 
-    resetGame(duration);
+             resolveSharedTarget(data);
 
-    gameMode = "multi";
+             break;
 
-    updateDifficultyLabels();
 
-    gameRunning = true;
+         // SCORE UPDATE
 
-    if (getElement("gameMessage")) {
-        getElement("gameMessage").textContent = "GO!";
-    }
+         case "score_update":
 
-    showTarget();
+             multiplayerPlayers = data.players || [];
 
-    gameInterval = setInterval(() => {
+             updateMultiplayerScoreboard();
 
-        timeLeft--;
+             break;
 
-        updateGameDisplay();
 
-        if (timeLeft <= 0) {
+         // FINAL RESULTS
 
-            gameRunning = false;
+         case "results":
 
-            stopTimers();
+             gameRunning = false;
 
-            hideTarget();
+             multiplayerTargetPending = false;
 
-            if (getElement("gameMessage")) {
+             stopTimers();
 
-                getElement("gameMessage").textContent =
-                    "Time's up! Waiting for results...";
+             hideTarget();
 
-            }
+             multiplayerResults = data.results || [];
 
-        }
+             displayMultiplayerResults(
+                 multiplayerResults
+             );
 
-    }, 1000);
+             break;
 
-}
+     }
 
+ }
 
-// ==========================================
-// MULTIPLAYER NORMAL TARGET HIT
-// ==========================================
 
-function multiplayerHitTarget() {
+ // ==========================================
+ // ROOM PLAYERS
+ // ==========================================
 
-    if (
-        !gameRunning ||
-        !socket ||
-        socket.readyState !== WebSocket.OPEN
-    ) {
-        return;
-    }
+ function updatePlayersList(players) {
 
-    const reaction = Math.round(
-        performance.now() - targetShownAt
-    );
+     const list = getElement("playersList");
 
-    socket.send(JSON.stringify({
+     if (!list) return;
 
-        action: "hit",
-        reaction,
-        target_id: targetNumber,
-        round_id: currentRoundId
+     list.innerHTML = "";
 
-    }));
+     players.forEach(player => {
 
-    hideTarget();
+         const item = document.createElement("div");
 
-    clearTimeout(targetTimeout);
+         item.textContent =
+             `${player.name} - ${
+                 player.ready ? "Ready" : "Waiting..."
+             }`;
 
-    scheduleNextTarget();
+         list.appendChild(item);
 
-}
+     });
 
+     if (getElement("waitingMessage")) {
 
-// ==========================================
-// MULTIPLAYER BOMB HIT
-// ==========================================
+         getElement("waitingMessage").textContent =
+             `${players.length} player(s) in the room.`;
 
-function multiplayerHitBomb() {
+     }
 
-    if (
-        !gameRunning ||
-        !socket ||
-        socket.readyState !== WebSocket.OPEN
-    ) {
-        return;
-    }
+ }
 
-    socket.send(JSON.stringify({
 
-        action: "bomb",
-        target_id: targetNumber,
-        round_id: currentRoundId
+ // ==========================================
+ // READY BUTTON
+ // ==========================================
 
-    }));
+ function toggleReady() {
 
-    hideTarget();
+     if (
+         !socket ||
+         socket.readyState !== WebSocket.OPEN
+     ) {
+         return;
+     }
 
-    clearTimeout(targetTimeout);
+     isReady = !isReady;
 
-    scheduleNextTarget();
+     socket.send(JSON.stringify({
 
-}
+         action: "ready",
+         ready: isReady
 
+     }));
 
-// ==========================================
-// MULTIPLAYER SCOREBOARD
-// ==========================================
+     const button = getElement("readyBtn");
 
-function updateMultiplayerScoreboard() {
+     if (button) {
 
-    const ownPlayer = multiplayerPlayers.find(
-        player => player.id === playerId
-    );
+         button.textContent = isReady
+             ? "NOT READY"
+             : "I'M READY";
 
-    if (ownPlayer) {
+     }
 
-        score = ownPlayer.score || 0;
+ }
 
-        hits = ownPlayer.hits || 0;
 
-        wrongClicks = ownPlayer.wrongClicks || 0;
+ // ==========================================
+ // MULTIPLAYER GAME
+ // ==========================================
 
-        updateGameDisplay();
+ function startMultiplayerGame(duration) {
 
-    }
+     resetGame(duration);
 
-    const message = getElement("gameMessage");
+     gameMode = "multi";
 
-    if (message && multiplayerPlayers.length) {
+     updateDifficultyLabels();
 
-        const standings = [...multiplayerPlayers]
-            .sort((a, b) => b.score - a.score)
-            .map((player, index) =>
-                `${index + 1}. ${player.name}: ${player.score}`
-            );
+     gameRunning = true;
 
-        message.textContent = standings.join(" | ");
+     if (getElement("gameMessage")) {
+         getElement("gameMessage").textContent = "GO!";
+     }
 
-    }
+     // DO NOT CALL showTarget() HERE.
+     // The server sends target_spawn to every player.
 
-}
+     gameInterval = setInterval(() => {
 
+         timeLeft--;
 
-// ==========================================
-// TARGET CLICK
-// ==========================================
+         updateGameDisplay();
 
-function hitTarget() {
+         if (timeLeft <= 0) {
 
-    if (!gameRunning) return;
+             gameRunning = false;
 
-    const target = getElement("target");
+             stopTimers();
 
-    if (
-        !target ||
-        target.hidden ||
-        target.style.display === "none"
-    ) {
-        return;
-    }
+             multiplayerTargetPending = false;
 
-    // BOMB TARGET
+             hideTarget();
 
-    if (isBombTarget) {
+             if (getElement("gameMessage")) {
 
-        playSound("bomb");
+                 getElement("gameMessage").textContent =
+                     "Time's up! Waiting for results...";
 
-        if (gameMode === "multi") {
+             }
 
-            multiplayerHitBomb();
+         }
 
-        } else {
+     }, 1000);
 
-            singlePlayerHitBomb();
+ }
 
-        }
 
-        return;
+ // ==========================================
+ // MULTIPLAYER NORMAL TARGET HIT
+ // ==========================================
 
-    }
+ function multiplayerHitTarget() {
 
-    // NORMAL TARGET
+     if (
+         !gameRunning ||
+         !multiplayerTargetVisible ||
+         multiplayerTargetPending ||
+         !socket ||
+         socket.readyState !== WebSocket.OPEN
+     ) {
+         return;
+     }
 
-    playSound("hit");
+     const reaction = Math.round(
+         performance.now() - targetShownAt
+     );
 
-    if (gameMode === "multi") {
+     multiplayerTargetPending = true;
 
-        multiplayerHitTarget();
+     socket.send(JSON.stringify({
 
-    } else {
+         action: "hit",
+         reaction,
+         target_id: targetNumber,
+         round_id: currentRoundId
 
-        singlePlayerHitTarget();
+     }));
 
-    }
+     // Do not hide or schedule a target here.
+     // Server broadcasts target_resolved to everyone.
 
-}
+ }
 
 
-// ==========================================
-// WRONG CLICKS
-// ==========================================
+ // ==========================================
+ // MULTIPLAYER BOMB HIT
+ // ==========================================
 
-function handleWrongClick() {
+ function multiplayerHitBomb() {
 
-    if (!gameRunning) return;
+     if (
+         !gameRunning ||
+         !multiplayerTargetVisible ||
+         multiplayerTargetPending ||
+         !socket ||
+         socket.readyState !== WebSocket.OPEN
+     ) {
+         return;
+     }
 
-    playSound("wrong");
+     multiplayerTargetPending = true;
 
-    wrongClicks++;
+     socket.send(JSON.stringify({
 
-    if (gameMode === "single") {
+         action: "bomb",
+         target_id: targetNumber,
+         round_id: currentRoundId
 
-        score = Math.max(0, score - 5);
+     }));
 
-        updateGameDisplay();
+     // Server removes the bomb for all players.
 
-        return;
+ }
 
-    }
 
-    if (
-        socket &&
-        socket.readyState === WebSocket.OPEN
-    ) {
+ // ==========================================
+ // MULTIPLAYER SCOREBOARD
+ // ==========================================
 
-        socket.send(JSON.stringify({
+ function updateMultiplayerScoreboard() {
 
-            action: "wrong_click",
-            round_id: currentRoundId
+     const ownPlayer = multiplayerPlayers.find(
+         player => player.id === playerId
+     );
 
-        }));
+     if (ownPlayer) {
 
-    }
+         score = ownPlayer.score || 0;
 
-}
+         hits = ownPlayer.hits || 0;
 
+         wrongClicks = ownPlayer.wrongClicks || 0;
 
-// ==========================================
-// RESULTS
-// ==========================================
+         updateGameDisplay();
 
-function calculateAverage(times) {
+     }
 
-    if (!times.length) return 0;
+     const message = getElement("gameMessage");
 
-    return Math.round(
-        times.reduce((total, time) => total + time, 0) /
-        times.length
-    );
+     if (message && multiplayerPlayers.length) {
 
-}
+         const standings = [...multiplayerPlayers]
+             .sort((a, b) => b.score - a.score)
+             .map((player, index) =>
+                 `${index + 1}. ${player.name}: ${player.score}`
+             );
 
-function showResults(result, title) {
+         message.textContent = standings.join(" | ");
 
-    showScreen("resultsScreen");
+     }
 
-    updateDifficultyLabels();
+ }
 
-    const accuracy =
-        result.hits + result.wrongClicks > 0
-            ? Math.round(
-                result.hits /
-                (result.hits + result.wrongClicks) * 100
-            )
-            : 0;
 
-    if (getElement("resultTitle")) {
+ // ==========================================
+ // TARGET CLICK
+ // ==========================================
 
-        getElement("resultTitle").textContent = title;
+ function hitTarget() {
 
-    }
+     if (!gameRunning) return;
 
-    if (getElement("finalScore")) {
+     const target = getElement("target");
 
-        getElement("finalScore").textContent =
-            result.score;
+     if (
+         !target ||
+         target.hidden ||
+         target.style.display === "none"
+     ) {
+         return;
+     }
 
-    }
+     // BOMB TARGET
 
-    if (getElement("averageReaction")) {
+     if (isBombTarget) {
 
-        getElement("averageReaction").textContent =
-            result.averageReaction + " ms";
+         playSound("bomb");
 
-    }
+         if (gameMode === "multi") {
 
-    if (getElement("fastestReaction")) {
+             multiplayerHitBomb();
 
-        getElement("fastestReaction").textContent =
-            result.fastestReaction
-                ? result.fastestReaction + " ms"
-                : "--";
+         } else {
 
-    }
+             singlePlayerHitBomb();
 
-    if (getElement("accuracy")) {
+         }
 
-        getElement("accuracy").textContent =
-            accuracy + "%";
+         return;
 
-    }
+     }
 
-    if (getElement("wrongClicks")) {
+     // NORMAL TARGET
 
-        getElement("wrongClicks").textContent =
-            result.wrongClicks;
+     playSound("hit");
 
-    }
+     if (gameMode === "multi") {
 
-}
+         multiplayerHitTarget();
 
+     } else {
 
-// ==========================================
-// MULTIPLAYER RESULTS LEADERBOARD
-// ==========================================
+         singlePlayerHitTarget();
 
-function displayMultiplayerResults(results) {
+     }
 
-    const sortedResults = [...results].sort(
-        (a, b) => b.score - a.score
-    );
+ }
 
-    const myPosition = sortedResults.findIndex(
-        player => player.id === playerId
-    );
 
-    const myResult = sortedResults[myPosition];
+ // ==========================================
+ // WRONG CLICKS
+ // ==========================================
 
-    if (myResult) {
+ function handleWrongClick() {
 
-        const title = myPosition === 0
-            ? "YOU WON!"
-            : "MATCH FINISHED";
+     if (!gameRunning) return;
 
-        // VICTORY SOUND FOR WINNER ONLY
+     playSound("wrong");
 
-        if (myPosition === 0) {
-            playSound("victory");
-        }
+     wrongClicks++;
 
-        showResults({
+     if (gameMode === "single") {
 
-            score: myResult.score || 0,
+         score = Math.max(0, score - 5);
 
-            hits: myResult.hits || 0,
+         updateGameDisplay();
 
-            wrongClicks: myResult.wrongClicks || 0,
+         return;
 
-            averageReaction:
-                myResult.averageReaction || 0,
+     }
 
-            fastestReaction:
-                myResult.fastestReaction || 0
+     if (
+         socket &&
+         socket.readyState === WebSocket.OPEN
+     ) {
 
-        }, title);
+         socket.send(JSON.stringify({
 
-    } else {
+             action: "wrong_click",
+             round_id: currentRoundId
 
-        showResults({
+         }));
 
-            score,
-            hits,
-            wrongClicks,
+     }
 
-            averageReaction: 0,
-            fastestReaction: 0
+ }
 
-        }, "MATCH FINISHED");
 
-    }
+ // ==========================================
+ // RESULTS
+ // ==========================================
 
-    createResultsLeaderboard(sortedResults);
+ function calculateAverage(times) {
 
-}
+     if (!times.length) return 0;
 
-function createResultsLeaderboard(results) {
+     return Math.round(
+         times.reduce((total, time) => total + time, 0) /
+         times.length
+     );
 
-    const screen = getElement("resultsScreen");
+ }
 
-    if (!screen) return;
+ function showResults(result, title) {
 
-    let leaderboard = getElement("multiplayerResults");
+     showScreen("resultsScreen");
 
-    if (!leaderboard) {
+     updateDifficultyLabels();
 
-        leaderboard = document.createElement("div");
+     const accuracy =
+         result.hits + result.wrongClicks > 0
+             ? Math.round(
+                 result.hits /
+                 (result.hits + result.wrongClicks) * 100
+             )
+             : 0;
 
-        leaderboard.id = "multiplayerResults";
+     if (getElement("resultTitle")) {
 
-        leaderboard.style.marginTop = "25px";
-        leaderboard.style.padding = "20px";
-        leaderboard.style.background = "#151D32";
-        leaderboard.style.borderRadius = "14px";
-        leaderboard.style.width = "100%";
-        leaderboard.style.maxWidth = "500px";
-        leaderboard.style.marginLeft = "auto";
-        leaderboard.style.marginRight = "auto";
+         getElement("resultTitle").textContent = title;
 
-        screen.appendChild(leaderboard);
+     }
 
-    }
+     if (getElement("finalScore")) {
 
-    leaderboard.innerHTML = "";
+         getElement("finalScore").textContent =
+             result.score;
 
-    const heading = document.createElement("h3");
+     }
 
-    heading.textContent = "MULTIPLAYER LEADERBOARD";
+     if (getElement("averageReaction")) {
 
-    heading.style.color = "#00D9FF";
-    heading.style.marginBottom = "15px";
+         getElement("averageReaction").textContent =
+             result.averageReaction + " ms";
 
-    leaderboard.appendChild(heading);
+     }
 
-    results.forEach((player, index) => {
+     if (getElement("fastestReaction")) {
 
-        const row = document.createElement("div");
+         getElement("fastestReaction").textContent =
+             result.fastestReaction
+                 ? result.fastestReaction + " ms"
+                 : "--";
 
-        row.style.display = "flex";
-        row.style.justifyContent = "space-between";
-        row.style.alignItems = "center";
-        row.style.gap = "10px";
-        row.style.padding = "12px";
-        row.style.marginBottom = "8px";
-        row.style.borderRadius = "8px";
+     }
 
-        row.style.background =
-            player.id === playerId
-                ? "#263653"
-                : "#0B1020";
+     if (getElement("accuracy")) {
 
-        row.style.color = "#FFFFFF";
+         getElement("accuracy").textContent =
+             accuracy + "%";
 
-        const playerLabel = document.createElement("span");
+     }
 
-        let label = `${index + 1}. ${player.name}`;
+     if (getElement("wrongClicks")) {
 
-        if (index === 0) {
-            label += " - WINNER";
-        }
+         getElement("wrongClicks").textContent =
+             result.wrongClicks;
 
-        if (player.id === playerId) {
-            label += " (YOU)";
-        }
+     }
 
-        playerLabel.textContent = label;
+ }
 
-        const scoreLabel = document.createElement("strong");
 
-        scoreLabel.textContent =
-            `${player.score || 0} PTS`;
+ // ==========================================
+ // MULTIPLAYER RESULTS LEADERBOARD
+ // ==========================================
 
-        scoreLabel.style.color = "#00D9FF";
+ function displayMultiplayerResults(results) {
 
-        row.appendChild(playerLabel);
-        row.appendChild(scoreLabel);
+     const sortedResults = [...results].sort(
+         (a, b) => b.score - a.score
+     );
 
-        leaderboard.appendChild(row);
+     const myPosition = sortedResults.findIndex(
+         player => player.id === playerId
+     );
 
-    });
+     const myResult = sortedResults[myPosition];
 
-}
+     if (myResult) {
 
+         const title = myPosition === 0
+             ? "YOU WON!"
+             : "MATCH FINISHED";
 
-// ==========================================
-// COPY ROOM CODE
-// ==========================================
+         if (myPosition === 0) {
+             playSound("victory");
+         }
 
-function copyRoomCode() {
+         showResults({
 
-    if (!currentRoomCode) return;
+             score: myResult.score || 0,
 
-    navigator.clipboard.writeText(currentRoomCode)
+             hits: myResult.hits || 0,
 
-        .then(() => {
-            alert("Room code copied!");
-        })
+             wrongClicks: myResult.wrongClicks || 0,
 
-        .catch(() => {
-            alert("Room code: " + currentRoomCode);
-        });
+             averageReaction:
+                 myResult.averageReaction || 0,
 
-}
+             fastestReaction:
+                 myResult.fastestReaction || 0
 
+         }, title);
 
-// ==========================================
-// RESTART / REMATCH
-// ==========================================
+     } else {
 
-function restartGame() {
+         showResults({
 
-    // SINGLE PLAYER RESTART
+             score,
+             hits,
+             wrongClicks,
 
-    if (gameMode === "single") {
+             averageReaction: 0,
+             fastestReaction: 0
 
-        startSinglePlayer();
+         }, "MATCH FINISHED");
 
-        return;
+     }
 
-    }
+     createResultsLeaderboard(sortedResults);
 
-    // CHECK MULTIPLAYER CONNECTION
+ }
 
-    if (
-        !socket ||
-        socket.readyState !== WebSocket.OPEN
-    ) {
+ function createResultsLeaderboard(results) {
 
-        alert(
-            "Multiplayer connection lost. Please reconnect."
-        );
+     const screen = getElement("resultsScreen");
 
-        return;
+     if (!screen) return;
 
-    }
+     let leaderboard = getElement("multiplayerResults");
 
-    // PREVENT REPEATED REQUESTS
+     if (!leaderboard) {
 
-    if (rematchRequested) {
-        return;
-    }
+         leaderboard = document.createElement("div");
 
-    rematchRequested = true;
+         leaderboard.id = "multiplayerResults";
 
-    try {
+         leaderboard.style.marginTop = "25px";
+         leaderboard.style.padding = "20px";
+         leaderboard.style.background = "#151D32";
+         leaderboard.style.borderRadius = "14px";
+         leaderboard.style.width = "100%";
+         leaderboard.style.maxWidth = "500px";
+         leaderboard.style.marginLeft = "auto";
+         leaderboard.style.marginRight = "auto";
 
-        socket.send(JSON.stringify({
-            action: "rematch"
-        }));
+         screen.appendChild(leaderboard);
 
-    } catch (error) {
+     }
 
-        rematchRequested = false;
+     leaderboard.innerHTML = "";
 
-        alert(
-            "Could not request a rematch. Please try again."
-        );
+     const heading = document.createElement("h3");
 
-        return;
+     heading.textContent = "MULTIPLAYER LEADERBOARD";
 
-    }
+     heading.style.color = "#00D9FF";
+     heading.style.marginBottom = "15px";
 
-    if (getElement("resultTitle")) {
+     leaderboard.appendChild(heading);
 
-        getElement("resultTitle").textContent =
-            "Waiting for other players...";
+     results.forEach((player, index) => {
 
-    }
+         const row = document.createElement("div");
 
-}
+         row.style.display = "flex";
+         row.style.justifyContent = "space-between";
+         row.style.alignItems = "center";
+         row.style.gap = "10px";
+         row.style.padding = "12px";
+         row.style.marginBottom = "8px";
+         row.style.borderRadius = "8px";
 
+         row.style.background =
+             player.id === playerId
+                 ? "#263653"
+                 : "#0B1020";
 
-// ==========================================
-// CLICK HANDLERS
-// ==========================================
+         row.style.color = "#FFFFFF";
 
-const targetElement = getElement("target");
+         const playerLabel = document.createElement("span");
 
-if (targetElement) {
+         let label = `${index + 1}. ${player.name}`;
 
-    targetElement.addEventListener("click", event => {
+         if (index === 0) {
+             label += " - WINNER";
+         }
 
-        event.stopPropagation();
+         if (player.id === playerId) {
+             label += " (YOU)";
+         }
 
-        hitTarget();
+         playerLabel.textContent = label;
 
-    });
+         const scoreLabel = document.createElement("strong");
 
-}
+         scoreLabel.textContent =
+             `${player.score || 0} PTS`;
 
-const arenaElement = getElement("gameArena");
+         scoreLabel.style.color = "#00D9FF";
 
-if (arenaElement) {
+         row.appendChild(playerLabel);
+         row.appendChild(scoreLabel);
 
-    arenaElement.addEventListener("click", event => {
+         leaderboard.appendChild(row);
 
-        if (event.target === arenaElement) {
+     });
 
-            handleWrongClick();
+ }
 
-        }
 
-    });
+ // ==========================================
+ // COPY ROOM CODE
+ // ==========================================
 
-}
+ function copyRoomCode() {
 
+     if (!currentRoomCode) return;
 
-// ==========================================
-// HTML BUTTON FUNCTIONS
-// ==========================================
+     navigator.clipboard.writeText(currentRoomCode)
 
-window.goHome = goHome;
+         .then(() => {
+             alert("Room code copied!");
+         })
 
-window.showMultiplayer = showMultiplayer;
+         .catch(() => {
+             alert("Room code: " + currentRoomCode);
+         });
 
-window.startSinglePlayer = startSinglePlayer;
+ }
 
-window.createRoom = createRoom;
 
-window.joinRoom = joinRoom;
+ // ==========================================
+ // RESTART / REMATCH
+ // ==========================================
 
-window.copyRoomCode = copyRoomCode;
+ function restartGame() {
 
-window.toggleReady = toggleReady;
+     if (gameMode === "single") {
 
-window.hitTarget = hitTarget;
+         startSinglePlayer();
 
-window.restartGame = restartGame;
+         return;
 
+     }
 
-// ==========================================
-// INITIALIZE
-// ==========================================
+     if (
+         !socket ||
+         socket.readyState !== WebSocket.OPEN
+     ) {
 
-updateDifficultyLabels();
+         alert(
+             "Multiplayer connection lost. Please reconnect."
+         );
+
+         return;
+
+     }
+
+     if (rematchRequested) {
+         return;
+     }
+
+     rematchRequested = true;
+
+     try {
+
+         socket.send(JSON.stringify({
+             action: "rematch"
+         }));
+
+     } catch (error) {
+
+         rematchRequested = false;
+
+         alert(
+             "Could not request a rematch. Please try again."
+         );
+
+         return;
+
+     }
+
+     if (getElement("resultTitle")) {
+
+         getElement("resultTitle").textContent =
+             "Waiting for other players...";
+
+     }
+
+ }
+
+
+ // ==========================================
+ // CLICK HANDLERS
+ // ==========================================
+
+ const targetElement = getElement("target");
+
+ if (targetElement) {
+
+     targetElement.addEventListener("click", event => {
+
+         event.stopPropagation();
+
+         hitTarget();
+
+     });
+
+ }
+
+ const arenaElement = getElement("gameArena");
+
+ if (arenaElement) {
+
+     arenaElement.addEventListener("click", event => {
+
+         if (event.target === arenaElement) {
+
+             handleWrongClick();
+
+         }
+
+     });
+
+ }
+
+
+ // ==========================================
+ // HTML BUTTON FUNCTIONS
+ // ==========================================
+
+ window.goHome = goHome;
+
+ window.showMultiplayer = showMultiplayer;
+
+ window.startSinglePlayer = startSinglePlayer;
+
+ window.createRoom = createRoom;
+
+ window.joinRoom = joinRoom;
+
+ window.copyRoomCode = copyRoomCode;
+
+ window.toggleReady = toggleReady;
+
+ window.hitTarget = hitTarget;
+
+ window.restartGame = restartGame;
+
+
+ // ==========================================
+ // INITIALIZE
+ // ==========================================
+
+ updateDifficultyLabels();

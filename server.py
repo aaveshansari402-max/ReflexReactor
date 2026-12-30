@@ -24,6 +24,24 @@ DEFAULT_DIFFICULTY = "hard"
 MAX_PLAYERS = 8
 COUNTDOWN_SECONDS = 3
 
+DIFFICULTY_SETTINGS = {
+    "easy": {
+        "visible_time": 2200,
+        "min_delay": 700,
+        "max_delay": 1100
+    },
+    "hard": {
+        "visible_time": 1400,
+        "min_delay": 400,
+        "max_delay": 800
+    },
+    "difficult": {
+        "visible_time": 1100,
+        "min_delay": 350,
+        "max_delay": 550
+    }
+}
+
 rooms = {}
 
 
@@ -60,9 +78,7 @@ def generate_room_code():
     characters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
     while True:
-        code = "".join(
-            random.choices(characters, k=6)
-        )
+        code = "".join(random.choices(characters, k=6))
 
         if code not in rooms:
             return code
@@ -158,10 +174,6 @@ async def send_room_update(room_code):
     })
 
 
-# ==========================================
-# SCOREBOARD UPDATE
-# ==========================================
-
 async def send_score_update(room_code):
     room = rooms.get(room_code)
 
@@ -175,6 +187,88 @@ async def send_score_update(room_code):
 
 
 # ==========================================
+# SHARED TARGET SYSTEM
+# ==========================================
+
+async def spawn_shared_target(room_code):
+    room = rooms.get(room_code)
+
+    if not room or room["status"] != "playing":
+        return
+
+    if room["target_active"]:
+        return
+
+    settings = DIFFICULTY_SETTINGS[room["difficulty"]]
+
+    room["target_counter"] += 1
+
+    target_id = room["target_counter"]
+
+    is_bomb = random.random() < 0.20
+
+    # Normalized coordinates between 0 and 1.
+    # Each browser uses these same coordinates
+    # inside its own game arena.
+
+    x = random.random()
+    y = random.random()
+
+    room["target_active"] = True
+    room["current_target_id"] = target_id
+    room["current_target_bomb"] = is_bomb
+
+    room["target_expires_at"] = (
+        time.time() + settings["visible_time"] / 1000
+    )
+
+    room["next_target_at"] = None
+
+    await broadcast(room_code, {
+        "type": "target_spawn",
+        "target_id": target_id,
+        "x": x,
+        "y": y,
+        "is_bomb": is_bomb,
+        "visible_time": settings["visible_time"],
+        "round_id": room["round_id"]
+    })
+
+
+async def resolve_shared_target(room_code, target_id, reason):
+    room = rooms.get(room_code)
+
+    if not room:
+        return False
+
+    if not room["target_active"]:
+        return False
+
+    if target_id != room["current_target_id"]:
+        return False
+
+    room["target_active"] = False
+
+    settings = DIFFICULTY_SETTINGS[room["difficulty"]]
+
+    delay = random.uniform(
+        settings["min_delay"],
+        settings["max_delay"]
+    ) / 1000
+
+    room["next_target_at"] = time.time() + delay
+
+    await broadcast(room_code, {
+        "type": "target_resolved",
+        "target_id": target_id,
+        "reason": reason,
+        "round_id": room["round_id"]
+    })
+
+    return True
+
+
+# ==========================================
 # FINAL RESULTS
 # ==========================================
 
@@ -185,6 +279,15 @@ async def send_final_results(room_code):
         return
 
     room["status"] = "finished"
+    room["target_active"] = False
+    room["next_target_at"] = None
+
+    await broadcast(room_code, {
+        "type": "target_resolved",
+        "target_id": room["current_target_id"],
+        "reason": "game_finished",
+        "round_id": room["round_id"]
+    })
 
     results = []
 
@@ -238,10 +341,13 @@ async def start_room_game(room_code):
     room["status"] = "countdown"
     room["round_id"] += 1
 
-    round_id = room["round_id"]
-
     for player in room["players"].values():
         reset_player(player)
+
+    room["target_active"] = False
+    room["current_target_id"] = 0
+    room["target_counter"] = 0
+    room["next_target_at"] = None
 
     start_at = time.time() + COUNTDOWN_SECONDS
 
@@ -251,13 +357,13 @@ async def start_room_game(room_code):
         "type": "countdown",
         "seconds": COUNTDOWN_SECONDS,
         "start_at": start_at,
-        "round_id": round_id,
+        "round_id": room["round_id"],
         "duration": room["duration"]
     })
 
 
 # ==========================================
-# CREATE ROOM
+# CREATE ROOM DATA
 # ==========================================
 
 def create_room_data(difficulty, duration):
@@ -268,7 +374,15 @@ def create_room_data(difficulty, duration):
         "duration": duration,
         "round_id": 0,
         "start_at": None,
-        "round_start": None
+        "round_start": None,
+
+        # Shared target information
+        "target_active": False,
+        "target_counter": 0,
+        "current_target_id": 0,
+        "current_target_bomb": False,
+        "target_expires_at": None,
+        "next_target_at": None
     }
 
 
@@ -296,9 +410,6 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str):
             # ==================================
 
             if action == "create":
-
-                if player_id in rooms.get(room_code, {}).get("players", {}):
-                    continue
 
                 if room_code in rooms:
                     await websocket.send_json({
@@ -420,7 +531,7 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str):
                     await start_room_game(room_code)
 
             # ==================================
-            # NORMAL TARGET HIT
+            # NORMAL SHARED TARGET HIT
             # ==================================
 
             elif action == "hit":
@@ -453,6 +564,24 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str):
                 if target_id in player["used_targets"]:
                     continue
 
+                if not room["target_active"]:
+                    continue
+
+                if target_id != room["current_target_id"]:
+                    continue
+
+                if room["current_target_bomb"]:
+                    continue
+
+                resolved = await resolve_shared_target(
+                    room_code,
+                    target_id,
+                    "hit"
+                )
+
+                if not resolved:
+                    continue
+
                 player["used_targets"].add(target_id)
 
                 player["score"] += 10
@@ -466,7 +595,7 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str):
                 await send_score_update(room_code)
 
             # ==================================
-            # BOMB TARGET HIT
+            # SHARED BOMB HIT
             # ==================================
 
             elif action == "bomb":
@@ -490,6 +619,24 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str):
                     continue
 
                 if target_id in player["used_targets"]:
+                    continue
+
+                if not room["target_active"]:
+                    continue
+
+                if target_id != room["current_target_id"]:
+                    continue
+
+                if not room["current_target_bomb"]:
+                    continue
+
+                resolved = await resolve_shared_target(
+                    room_code,
+                    target_id,
+                    "bomb"
+                )
+
+                if not resolved:
                     continue
 
                 player["used_targets"].add(target_id)
@@ -568,6 +715,8 @@ async def websocket_endpoint(websocket: WebSocket, room_code: str):
                         reset_player(p)
 
                     room["status"] = "waiting"
+                    room["target_active"] = False
+                    room["next_target_at"] = None
 
                     await send_room_update(room_code)
 
@@ -612,15 +761,17 @@ async def game_scheduler():
 
     while True:
 
-        await asyncio.sleep(0.1)
+        await asyncio.sleep(0.05)
 
         for room_code, room in list(rooms.items()):
+
+            now = time.time()
 
             # START AFTER COUNTDOWN
 
             if room["status"] == "countdown":
 
-                if time.time() >= room["start_at"]:
+                if now >= room["start_at"]:
 
                     if len(room["players"]) < 2:
                         room["status"] = "waiting"
@@ -628,7 +779,12 @@ async def game_scheduler():
                         continue
 
                     room["status"] = "playing"
-                    room["round_start"] = time.time()
+                    room["round_start"] = now
+
+                    room["target_active"] = False
+                    room["target_counter"] = 0
+                    room["current_target_id"] = 0
+                    room["next_target_at"] = now + 0.25
 
                     await broadcast(room_code, {
                         "type": "game_start",
@@ -636,16 +792,57 @@ async def game_scheduler():
                         "round_id": room["round_id"]
                     })
 
-            # END GAME WHEN TIME EXPIRES
+            # PLAYING GAME
 
             elif room["status"] == "playing":
 
-                elapsed = (
-                    time.time() - room["round_start"]
-                )
+                elapsed = now - room["round_start"]
+
+                # END GAME
 
                 if elapsed >= room["duration"]:
+
                     await send_final_results(room_code)
+                    continue
+
+                # EXPIRE CURRENT TARGET
+
+                if (
+                    room["target_active"]
+                    and now >= room["target_expires_at"]
+                ):
+
+                    target_id = room["current_target_id"]
+
+                    room["target_active"] = False
+
+                    settings = DIFFICULTY_SETTINGS[
+                        room["difficulty"]
+                    ]
+
+                    delay = random.uniform(
+                        settings["min_delay"],
+                        settings["max_delay"]
+                    ) / 1000
+
+                    room["next_target_at"] = now + delay
+
+                    await broadcast(room_code, {
+                        "type": "target_resolved",
+                        "target_id": target_id,
+                        "reason": "expired",
+                        "round_id": room["round_id"]
+                    })
+
+                # SPAWN NEXT SHARED TARGET
+
+                if (
+                    not room["target_active"]
+                    and room["next_target_at"] is not None
+                    and now >= room["next_target_at"]
+                ):
+
+                    await spawn_shared_target(room_code)
 
 
 # ==========================================
