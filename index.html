@@ -1,0 +1,290 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reflex Reactor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="navbar">
+    <div class="logo">
+        <span class="logo-reflex">REFLEX</span>
+        <span class="logo-reactor">REACTOR</span>
+    </div>
+</header>
+
+<main class="container">
+
+    <!-- HOME SCREEN -->
+    <section id="homeScreen" class="screen active">
+
+        <div class="hero">
+            <div class="tag">READY TO TEST YOUR LIMITS?</div>
+
+            <h1>THINK FAST.<br>CLICK <span>FASTER.</span></h1>
+
+            <p>Your reflexes are your only weapon. Beat the clock. Dominate the leaderboard.</p>
+        </div>
+
+        <div class="difficulty-selector">
+            <label for="difficultySelect">SELECT DIFFICULTY</label>
+
+            <select id="difficultySelect">
+                <option value="easy">EASY</option>
+                <option value="hard" selected>HARD</option>
+                <option value="difficult">DIFFICULT</option>
+            </select>
+
+            <p class="difficulty-description" id="difficultyDescription">
+                Medium-sized targets and faster challenges.
+            </p>
+        </div>
+
+        <div class="duration-selector">
+            <label for="durationSelect">SELECT MATCH DURATION</label>
+
+            <select id="durationSelect">
+                <option value="30" selected>30 SECONDS</option>
+                <option value="60">1 MINUTE</option>
+                <option value="180">3 MINUTES</option>
+                <option value="300">5 MINUTES</option>
+                <option value="420">7 MINUTES</option>
+            </select>
+
+            <p class="duration-description">
+                Choose how long your match will last.
+            </p>
+        </div>
+
+        <div class="mode-buttons">
+            <button class="primary-btn" onclick="startSinglePlayer()">
+                SINGLE PLAYER
+            </button>
+
+            <button class="secondary-btn" onclick="showMultiplayer()">
+                MULTIPLAYER
+            </button>
+        </div>
+
+        <div class="info-grid">
+
+            <div class="info-card">
+                <span>⏱</span>
+                <h3>30 SECONDS</h3>
+                <p>Fast-paced challenges</p>
+            </div>
+
+            <div class="info-card">
+                <span>⚡</span>
+                <h3>REACTION SPEED</h3>
+                <p>Track every millisecond</p>
+            </div>
+
+            <div class="info-card">
+                <span>🏆</span>
+                <h3>COMPETE</h3>
+                <p>Challenge your friends</p>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- MULTIPLAYER SCREEN -->
+    <section id="multiplayerScreen" class="screen">
+
+        <button class="back-btn" onclick="goHome()">← BACK</button>
+
+        <div class="panel">
+            <div class="tag">ONLINE COMPETITION</div>
+
+            <h2>MULTIPLAYER ARENA</h2>
+
+            <p>Challenge your friends using a private room code.</p>
+
+            <p class="selected-difficulty">
+                Selected Difficulty:
+                <strong id="multiplayerDifficulty">HARD</strong>
+            </p>
+
+            <button class="primary-btn full-btn" onclick="createRoom()">
+                CREATE ROOM
+            </button>
+
+            <div class="separator">OR JOIN A FRIEND</div>
+
+            <input
+                type="text"
+                id="roomCodeInput"
+                placeholder="ENTER 6-CHARACTER CODE"
+                maxlength="6"
+                autocomplete="off"
+            >
+
+            <button class="secondary-btn full-btn" onclick="joinRoom()">
+                JOIN ROOM
+            </button>
+
+            <p id="roomMessage" class="message"></p>
+        </div>
+    </section>
+
+    <!-- WAITING ROOM -->
+    <section id="waitingScreen" class="screen">
+
+        <button class="back-btn" onclick="goHome()">← LEAVE ROOM</button>
+
+        <div class="panel">
+            <div class="tag">BATTLE LOBBY</div>
+
+            <h2>WAITING ROOM</h2>
+
+            <p>Your room code:</p>
+
+            <div id="roomCodeDisplay" class="room-code">
+                ------
+            </div>
+
+            <button class="secondary-btn" onclick="copyRoomCode()">
+                COPY ROOM CODE
+            </button>
+
+            <p class="selected-difficulty">
+                Difficulty:
+                <strong id="waitingDifficulty">HARD</strong>
+            </p>
+
+            <div id="playersList" class="players-list">
+                Waiting for players...
+            </div>
+
+            <button
+                class="primary-btn full-btn"
+                id="readyBtn"
+                onclick="toggleReady()"
+            >
+                I'M READY
+            </button>
+
+            <p id="waitingMessage" class="message">
+                Share the code with your friend.
+            </p>
+        </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="gameScreen" class="screen">
+
+        <div class="game-header">
+
+            <div class="game-stat">
+                <span>TIME</span>
+                <strong id="timer">30</strong>
+            </div>
+
+            <div class="game-stat">
+                <span>SCORE</span>
+                <strong id="score">0</strong>
+            </div>
+
+            <div class="game-stat">
+                <span>HITS</span>
+                <strong id="hits">0</strong>
+            </div>
+
+        </div>
+
+        <div class="current-difficulty">
+            DIFFICULTY:
+            <strong id="gameDifficulty">HARD</strong>
+        </div>
+
+        <div id="gameArena" class="game-arena">
+
+            <div id="gameMessage" class="game-message">
+                GET READY!
+            </div>
+
+            <button
+                id="target"
+                class="target"
+                type="button"
+                hidden
+            >
+                +
+            </button>
+
+        </div>
+
+        <p class="instruction">
+            CLICK THE CYAN TARGET AS FAST AS YOU CAN!
+        </p>
+
+    </section>
+
+    <!-- RESULTS SCREEN -->
+    <section id="resultsScreen" class="screen">
+
+        <div class="panel">
+
+            <div class="tag">CHALLENGE COMPLETED</div>
+
+            <h2 id="resultTitle">GAME OVER</h2>
+
+            <p class="selected-difficulty">
+                Difficulty:
+                <strong id="resultDifficulty">HARD</strong>
+            </p>
+
+            <div class="final-score">
+                <span>YOUR SCORE</span>
+                <strong id="finalScore">0</strong>
+            </div>
+
+            <div class="results-grid">
+
+                <div>
+                    <span>AVERAGE REACTION</span>
+                    <strong id="averageReaction">0 ms</strong>
+                </div>
+
+                <div>
+                    <span>FASTEST REACTION</span>
+                    <strong id="fastestReaction">0 ms</strong>
+                </div>
+
+                <div>
+                    <span>ACCURACY</span>
+                    <strong id="accuracy">0%</strong>
+                </div>
+
+                <div>
+                    <span>WRONG CLICKS</span>
+                    <strong id="wrongClicks">0</strong>
+                </div>
+
+            </div>
+
+            <button class="primary-btn full-btn" onclick="restartGame()">
+                PLAY AGAIN
+            </button>
+
+            <button class="secondary-btn full-btn" onclick="goHome()">
+                BACK TO HOME
+            </button>
+
+        </div>
+    </section>
+
+</main>
+
+<footer>
+    REFLEX REACTOR © 2026 
+</footer>
+
+<script src="script.js"></script>
+
+</body>
+</html>
